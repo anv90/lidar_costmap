@@ -18,20 +18,22 @@ Follow the official guide: https://docs.ros.org/en/jazzy/Installation/Ubuntu-Ins
 - [ ] `mkdir -p ~/ros_ws/src` and clone the `lidar_costmap` git repo to `~/ros_ws/src/lidar_costmap`
 
 ## Phase 0b — Verify environment and add the driver (Claude Code)
-- [ ] Confirm Ubuntu 24.04 and ROS2 Jazzy: `lsb_release -a`, `printenv ROS_DISTRO` → `jazzy`.
+- [x] Confirm Ubuntu 24.04 and ROS2 Jazzy: `lsb_release -a`, `printenv ROS_DISTRO` → `jazzy`.
       If anything from Phase 0a is missing, stop and list what to install. Do not run `sudo` commands
-- [ ] Create `~/ros_ws/src/lidar_costmap/dependencies.repos` (vcstool format) listing
+- [x] Create `~/ros_ws/src/lidar_costmap/dependencies.repos` (vcstool format) listing
       `sllidar_ros2` → `https://github.com/Slamtec/sllidar_ros2.git`, branch `main`
-- [ ] If `~/ros_ws/src/sllidar_ros2` is missing: `cd ~/ros_ws/src && vcs import < lidar_costmap/dependencies.repos`
+- [x] If `~/ros_ws/src/sllidar_ros2` is missing: `cd ~/ros_ws/src && vcs import < lidar_costmap/dependencies.repos`
       (the driver is a **sibling** of `lidar_costmap` in `src/`, never inside the `lidar_costmap` repo)
-- [ ] Check dependencies without installing: `cd ~/ros_ws && rosdep check --from-paths src --ignore-src`.
+- [x] Check dependencies without installing: `cd ~/ros_ws && rosdep check --from-paths src --ignore-src`.
       If anything is missing, **stop** and ask the student to run (needs `sudo`):
       `cd ~/ros_ws && rosdep install --from-paths src --ignore-src -y`, then re-run the check
-- [ ] `cd ~/ros_ws && colcon build --packages-select sllidar_ros2`
+- [x] `cd ~/ros_ws && colcon build --packages-select sllidar_ros2`
 
 **Done when:**
 - `ros2 pkg list | grep -E "nav2_costmap_2d|nav2_lifecycle_manager|sllidar_ros2"` lists all three
 - `ros2 pkg executables nav2_costmap_2d` output is recorded (needed in Phase 3)
+  - Recorded 2026-11-24: `nav2_costmap_2d`, `nav2_costmap_2d_cloud`, `nav2_costmap_2d_markers` → Phase 3 uses `nav2_costmap_2d`
+  - Note: `~/ros_ws/src/sllidar_ros2` already existed (Slamtec repo, branch `main`, clean), so `vcs import` was skipped
 - `rviz2` starts (close it after)
 
 ---
