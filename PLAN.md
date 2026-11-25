@@ -66,10 +66,10 @@ Create `config/local_costmap_params.yaml` with these values (TBD values keep a `
 | `width`, `height` | `3` (m) |
 | `resolution` | `0.05` |
 | `update_frequency` | `5.0` |
-| `publish_frequency` | `5.0` |
+| `publish_frequency` | `10.0` (must be > `update_frequency` to actually publish at 5 Hz; see Tuning log) |
 | `always_send_full_costmap` | `true` |
 | `track_unknown_space` | `false` |
-| `robot_radius` | `0.25` **# TBD: replace with real car dimensions (or use `footprint`)** |
+| `footprint` | `"[[0.25, 0.25], [0.25, -0.25], [-0.25, -0.25], [-0.25, 0.25]]"` **# TBD: corner values are a placeholder (0.50 m square, same size as the old `robot_radius: 0.25`); replace with the car's measured corners** — (x, y) in metres in `base_link` (x forward, y left), front-left → front-right → rear-right → rear-left. Do not also set `robot_radius` (Nav2 uses `footprint` when it is set) |
 | `plugins` | `["obstacle_layer", "inflation_layer"]` |
 | `obstacle_layer.observation_sources` | `scan` |
 | `scan.topic` | `/scan` |
@@ -82,8 +82,8 @@ Create `config/local_costmap_params.yaml` with these values (TBD values keep a `
 | `inflation_layer.inflation_radius` | `0.55` (starting value, tuned in Phase 5) |
 | `inflation_layer.cost_scaling_factor` | `3.0` (starting value, tuned in Phase 5) |
 
-- [ ] Nest the parameters under the node name/namespace chosen in Phase 3 so the output topic is exactly `/local_costmap/costmap`
-- [ ] Verify each parameter name against the Jazzy obstacle/inflation layer docs or `ros2 param list` once the node runs
+- [x] Nest the parameters under the node name/namespace chosen in Phase 3 so the output topic is exactly `/local_costmap/costmap`
+- [x] Verify each parameter name against the Jazzy obstacle/inflation layer docs or `ros2 param list` once the node runs
 
 **Done when:** the YAML loads without errors in Phase 3 and `ros2 param get` on the running costmap node returns the values above (check at least `publish_frequency`, `resolution`, `inflation_radius`, `scan.inf_is_valid`).
 
@@ -208,7 +208,7 @@ Claude Code may prepare a checklist; the student runs it.
 
 ## Phase 8 — [MANUAL] Integration with the car and other blocks
 - [ ] Mount the LiDAR level; measure `laser_x/y/z` from `base_link`; set `laser_yaw` from Phase 6; re-run the box check measured from `base_link`
-- [ ] Replace `robot_radius` TBD with real car dimensions (or a `footprint`); re-run Phase 5
+- [ ] Measure the car's outline from `base_link` and replace the TBD `footprint` corner values; re-run Phase 5
 - [ ] Once odometry publishes `odom → base_link`, launch with `use_fake_odom:=false`; confirm with `view_frames`
 - [ ] Agree with the collision decision block on topic, type, 5 Hz rate, and cost meanings
 - [ ] Drive slowly past a fixed box: it stays fixed in `odom` and clears after passing
@@ -216,7 +216,7 @@ Claude Code may prepare a checklist; the student runs it.
 ---
 
 ## Open questions / TBD
-- Car dimensions → `robot_radius` or `footprint`
+- Car dimensions → `footprint` corner values (relative to `base_link`)
 - LiDAR mounting offsets and yaw
 - Is a 3 m × 3 m window enough for the car's top speed?
 - How Jazzy runs on the Orin Nano (Docker vs source)
@@ -225,3 +225,4 @@ Claude Code may prepare a checklist; the student runs it.
 ## Tuning log
 | Date | Parameter | Old → New | Reason |
 |---|---|---|---|
+| 2026-11-24 | `publish_frequency` | 5.0 → 10.0 | With publish = update = 5.0 the costmap published at only 2.7–3.0 Hz (gaps alternating 0.2/0.4 s), because the publish check runs once per update cycle and keeps just missing. update 10 / publish 5 → 3.88 Hz; update 5 / publish 10 → 5.000 Hz (gaps 0.199–0.201 s). Output rate in the contract stays 5 Hz; CLAUDE.md Rate row updated (approved by student). |

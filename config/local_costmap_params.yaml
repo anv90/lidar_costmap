@@ -1,0 +1,63 @@
+# Nav2 local costmap for the LiDAR costmap block (nav2_costmap_2d, ROS 2 Jazzy).
+#
+# Node: name "local_costmap" in namespace "local_costmap" (set in the launch files),
+# so the output topic is /local_costmap/costmap (nav_msgs/OccupancyGrid).
+# Interface contract (CLAUDE.md): odom frame, 3 m x 3 m rolling window, 0.05 m cells
+# (60 x 60), 5 Hz. Do not change those values without agreeing with the decision block.
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      # --- Frames ---
+      global_frame: odom
+      robot_base_frame: base_link
+
+      # --- Grid: rolling window that follows base_link ---
+      rolling_window: true
+      width: 3              # metres
+      height: 3             # metres
+      resolution: 0.05      # metres per cell -> 60 x 60 cells
+
+      # --- Rates (interface contract: 5 Hz output) ---
+      # The costmap only checks whether to publish once per update cycle, so with
+      # publish_frequency == update_frequency it misses about every other cycle (~3 Hz
+      # measured). publish_frequency > update_frequency makes it publish on every update,
+      # so the output rate equals update_frequency (5.000 Hz measured).
+      update_frequency: 5.0
+      publish_frequency: 10.0
+      always_send_full_costmap: true
+
+      # Free space is 0; -1 (unknown) is never published.
+      track_unknown_space: false
+
+      # Car outline as (x, y) corners in metres in base_link (x forward, y left):
+      # front-left, front-right, rear-right, rear-left. Do not also set robot_radius.
+      # TBD: placeholder 0.50 m square (same size as the old robot_radius 0.25);
+      # replace with the car's measured corners (PLAN.md Phase 8).
+      footprint: "[[0.25, 0.25], [0.25, -0.25], [-0.25, -0.25], [-0.25, 0.25]]"
+
+      plugins: ["obstacle_layer", "inflation_layer"]
+
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: true
+        max_obstacle_height: 2.0
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: "LaserScan"
+          marking: true
+          clearing: true
+          # "No return" beams (inf) clear old obstacles along the whole ray.
+          inf_is_valid: true
+          obstacle_max_range: 2.5
+          raytrace_max_range: 3.0
+          # Required: the per-source default max_obstacle_height is 0.0, which would
+          # drop every scan point above the ground (the laser is at z = 0.10 m).
+          min_obstacle_height: 0.0
+          max_obstacle_height: 2.0
+
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        enabled: true
+        inflation_radius: 0.55       # starting value, tuned in Phase 5
+        cost_scaling_factor: 3.0     # starting value, tuned in Phase 5

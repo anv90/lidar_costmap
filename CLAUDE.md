@@ -48,7 +48,7 @@ lidar_costmap/
 | data_in | Physical | USB serial, 115200 baud 8N1, Slamtec binary packets (datasheet Fig. 2-5) |
 | data_in | ROS topic | `/scan`, `sensor_msgs/msg/LaserScan`, `frame_id: laser`, ~7.5 Hz measured (datasheet 1–10 Hz, 5.5 typical), 360°, 8 kHz sampling |
 | data_out | ROS topic | `/local_costmap/costmap`, `nav_msgs/msg/OccupancyGrid` |
-| data_out | Rate | 5 Hz (`publish_frequency` = `update_frequency` = 5.0) |
+| data_out | Rate | 5 Hz (`update_frequency: 5.0`, `publish_frequency: 10.0`; equal values give only ~3 Hz, see PLAN.md tuning log) |
 | data_out | Frame / grid | `frame_id: odom`, rolling window 3 m × 3 m, resolution 0.05 m (60 × 60 cells) |
 | data_out | Values | 100 lethal, 99 inscribed, 1–98 inflated, 0 free, −1 unknown (unused: `track_unknown_space: false`) |
 
