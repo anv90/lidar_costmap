@@ -39,15 +39,15 @@ Follow the official guide: https://docs.ros.org/en/jazzy/Installation/Ubuntu-Ins
 ---
 
 ## Phase 1 — Package skeleton
-- [ ] If `~/ros_ws/src/lidar_costmap` has no `package.xml` yet, create the package there without overwriting
+- [x] If `~/ros_ws/src/lidar_costmap` has no `package.xml` yet, create the package there without overwriting
       CLAUDE.md/PLAN.md: e.g. run `ros2 pkg create --build-type ament_python lidar_costmap` in a temp folder and move
       its files in. If a package already exists, check it against this phase instead of recreating it
-- [ ] Create `launch/`, `config/`, `results/` folders
-- [ ] After filling in `package.xml`, re-run `rosdep check --from-paths src --ignore-src` from `~/ros_ws`; if anything is missing, stop and ask the student to run `rosdep install --from-paths src --ignore-src -y`
-- [ ] Add a `README.md` with setup steps (Phase 0a, `vcs import < dependencies.repos`, `rosdep install --from-paths src --ignore-src -y`, build, run) so a teammate can reproduce the setup from the repo alone
-- [ ] Add a `.gitignore` for Python caches (`__pycache__/`, `*.pyc`); keep `results/` tracked (it is verification evidence)
-- [ ] `package.xml` dependencies: `rclpy`, `sensor_msgs`, `nav_msgs`, `geometry_msgs`, `tf2_ros`, `nav2_costmap_2d`, `nav2_lifecycle_manager`, `sllidar_ros2`, `rviz2`
-- [ ] `setup.py`: install `launch/*.launch.py` and `config/*.yaml` via `data_files`; add `entry_points` for `test_script = lidar_costmap.test_script:main` and `check_scan = lidar_costmap.check_scan:main` (stub `main()` functions for now)
+- [x] Create `launch/`, `config/`, `results/` folders
+- [x] After filling in `package.xml`, re-run `rosdep check --from-paths src --ignore-src` from `~/ros_ws`; if anything is missing, stop and ask the student to run `rosdep install --from-paths src --ignore-src -y`
+- [x] Add a `README.md` with setup steps (Phase 0a, `vcs import < dependencies.repos`, `rosdep install --from-paths src --ignore-src -y`, build, run) so a teammate can reproduce the setup from the repo alone
+- [x] Add a `.gitignore` for Python caches (`__pycache__/`, `*.pyc`); keep `results/` tracked (it is verification evidence)
+- [x] `package.xml` dependencies: `rclpy`, `sensor_msgs`, `nav_msgs`, `geometry_msgs`, `tf2_ros`, `nav2_costmap_2d`, `nav2_lifecycle_manager`, `sllidar_ros2`, `rviz2`
+- [x] `setup.py`: install `launch/*.launch.py` and `config/*.yaml` via `data_files`; add `entry_points` for `test_script = lidar_costmap.test_script:main` and `check_scan = lidar_costmap.check_scan:main` (stub `main()` functions for now)
 
 **Done when:**
 - `colcon build --packages-select lidar_costmap` succeeds with no warnings about missing files

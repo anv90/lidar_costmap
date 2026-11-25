@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>lidar_costmap</name>
+  <version>0.0.0</version>
+  <description>
+    RPLIDAR A1 to Nav2 local costmap block: launch files, costmap configuration
+    and test tooling. Publishes /local_costmap/costmap (nav_msgs/OccupancyGrid).
+  </description>
+  <maintainer email="maintainer@example.com">lidar_costmap team</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- Used by the Python scripts (test_script, check_scan) -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+
+  <!-- Started by the launch files -->
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>nav2_costmap_2d</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>sllidar_ros2</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
