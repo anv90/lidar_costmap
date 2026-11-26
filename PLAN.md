@@ -99,19 +99,19 @@ Static transform conventions (apply to every static transform in both launch fil
 - Frame names must match exactly everywhere: `odom` and `base_link` (costmap YAML), `laser` (driver `frame_id` and the fake `/scan` in `test_script`)
 - All launch-argument values are passed as strings and converted with `LaunchConfiguration`
 
-- [ ] `static_transform_publisher`: `odom → base_link`, all values `0.0` (placeholder for odometry)
-- [ ] `static_transform_publisher`: `base_link → laser`, `x = 0.0`, `y = 0.0`, `z = 0.10` (**bench placeholder height**; keeps
+- [x] `static_transform_publisher`: `odom → base_link`, all values `0.0` (placeholder for odometry)
+- [x] `static_transform_publisher`: `base_link → laser`, `x = 0.0`, `y = 0.0`, `z = 0.10` (**bench placeholder height**; keeps
       scan points safely inside the obstacle-height band instead of exactly on the 0.0 boundary), `yaw` from launch arg `laser_yaw` (default `0.0`)
-- [ ] Costmap node (executable found in Phase 0) with `config/local_costmap_params.yaml`, named/namespaced so it publishes `/local_costmap/costmap`
-- [ ] `nav2_lifecycle_manager` `lifecycle_manager` with `autostart: true` and `node_names` set to the costmap node
-- [ ] Launch arg `use_rviz` (default `false`) that starts `rviz2`
+- [x] Costmap node (executable found in Phase 0) with `config/local_costmap_params.yaml`, named/namespaced so it publishes `/local_costmap/costmap`
+- [x] `nav2_lifecycle_manager` `lifecycle_manager` with `autostart: true` and `node_names` set to the costmap node
+- [x] Launch arg `use_rviz` (default `false`) that starts `rviz2`
 
 ### `launch/hardware.launch.py`
-- [ ] Includes `sllidar_ros2`'s `sllidar_a1_launch.py` (args: `serial_port` default `/dev/ttyUSB0`, `frame_id: laser`)
-- [ ] `base_link → laser` static transform with launch args `laser_x`, `laser_y`, `laser_z`, `laser_yaw`
+- [x] Includes `sllidar_ros2`'s `sllidar_a1_launch.py` (args: `serial_port` default `/dev/ttyUSB0`, `frame_id: laser`)
+- [x] `base_link → laser` static transform with launch args `laser_x`, `laser_y`, `laser_z`, `laser_yaw`
       (defaults `0.0`, `0.0`, `0.10`, `0.0`, **# TBD: measured after mounting**; `laser_yaw` may need `3.14159` if the box check in Phase 6 shows the scan is reversed)
-- [ ] `use_fake_odom` launch arg (default `true`) that adds the identity `odom → base_link`
-- [ ] Same costmap node + lifecycle manager as the sim launch
+- [x] `use_fake_odom` launch arg (default `true`) that adds the identity `odom → base_link`
+- [x] Same costmap node + lifecycle manager as the sim launch
 
 **Done when** (sim launch running, no `/scan` publisher yet):
 - `ros2 topic list` contains `/local_costmap/costmap`
@@ -226,3 +226,4 @@ Claude Code may prepare a checklist; the student runs it.
 | Date | Parameter | Old → New | Reason |
 |---|---|---|---|
 | 2026-11-24 | `publish_frequency` | 5.0 → 10.0 | With publish = update = 5.0 the costmap published at only 2.7–3.0 Hz (gaps alternating 0.2/0.4 s), because the publish check runs once per update cycle and keeps just missing. update 10 / publish 5 → 3.88 Hz; update 5 / publish 10 → 5.000 Hz (gaps 0.199–0.201 s). Output rate in the contract stays 5 Hz; CLAUDE.md Rate row updated (approved by student). |
+| 2026-11-24 | `lifecycle_manager` `bond_timeout` (both launch files) | 4.0 (default) → 0.0 | The standalone `nav2_costmap_2d` node never creates a bond (`ros2 topic info /local_costmap/bond -v` shows only the manager), so the manager logged "unable to be reached ... by bond" and aborted bringup (10.0 s did not help). 0.0 disables the bond check; with it the manager logs "Managed nodes are active". |
