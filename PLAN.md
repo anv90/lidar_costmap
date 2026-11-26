@@ -127,19 +127,19 @@ Static transform conventions (apply to every static transform in both launch fil
 Build and check each layer before the next.
 
 ### 4.1 Fake LiDAR
-- [ ] Publishes `LaserScan` on `/scan` matching the **recorded** real A1 message (firmware 1.29, Sensitivity mode, 8 kHz;
+- [x] Publishes `LaserScan` on `/scan` matching the **recorded** real A1 message (firmware 1.29, Sensitivity mode, 8 kHz;
       recorded 2026-11-24 with `ros2 topic echo /scan --once --no-arr`):
       `frame_id: laser`, `angle_min = -π`, `angle_max = π`, **1080 beams**,
       `angle_increment = (angle_max − angle_min) / (num_beams − 1)` = 2π/1079 ≈ 0.0058232 rad (both ±π endpoints are included),
       `range_min = 0.05` (what the driver reports; the datasheet's reliable minimum is 0.15 m), `range_max = 12.0`,
       `scan_time = 1/scan_rate`, `time_increment = scan_time / num_beams`
-- [ ] Also fill `intensities` with one value per beam (e.g. 47.0 for hits, 0.0 for no return); the real driver publishes 1080 of them
-- [ ] Parameters (so the fake LiDAR can be re-matched to another unit without code changes):
+- [x] Also fill `intensities` with one value per beam (e.g. 47.0 for hits, 0.0 for no return); the real driver publishes 1080 of them
+- [x] Parameters (so the fake LiDAR can be re-matched to another unit without code changes):
       `scan_rate` default **7.5** Hz (measured with `ros2 topic hz /scan`; `scan_time` in the recorded message was 0.136 s ≈ 7.3 Hz;
       datasheet range 1–10 Hz), `num_beams` default **1080**
-- [ ] Beams that hit nothing report `inf` (matches the real driver, to be confirmed in Phase 6)
-- [ ] Obstacles are circles (center, radius 0.10 m) and line segments (walls); each beam's range = nearest ray intersection
-- [ ] Optional parameter `noise_pct` (default 0) adds Gaussian noise of that % of range
+- [x] Beams that hit nothing report `inf` (matches the real driver, to be confirmed in Phase 6)
+- [x] Obstacles are circles (center, radius 0.10 m) and line segments (walls); each beam's range = nearest ray intersection
+- [x] Optional parameter `noise_pct` (default 0) adds Gaussian noise of that % of range
 
 ### 4.2 Scenarios (all positions in metres, `laser` frame; bench frames are identity so this equals `odom`)
 | # | Name | Geometry | Expected costmap |
@@ -151,23 +151,33 @@ Build and check each layer before the next.
 | 5 | `four_directions` | circles at (1.10, 0), (0, 1.10), (−1.10, 0), (0, −1.10) | 100 at all four hit points (checks angle sign conventions) |
 | 6 | `removal` | `single_obstacle` for 3 s, then `empty` | first 100 at (1.00, 0); then that cell is 0 within 3 s (checks clearing / `inf_is_valid`) |
 
-- [ ] Expected hit points are computed from the same geometry code the fake LiDAR uses (not hard-coded separately)
+- [x] Expected hit points are computed from the same geometry code the fake LiDAR uses (not hard-coded separately)
+- Implementation notes: there is no beam at exactly 0° (beam index 539.5), so each expected hit point is where the beam
+  nearest the target direction lands, e.g. (1.0000, 0.0029). In `single_obstacle`, "cells > 0.60 m from it" is measured from
+  **every** beam hit on the circle (its whole near face is lethal and inflates), not only the centre beam
 
 ### 4.3 Checker
-- [ ] Subscribes to `/local_costmap/costmap`. After switching scenario, waits 2 s (≈10 updates) before checking
-- [ ] World → cell: `col = floor((x − origin.x)/res)`, `row = floor((y − origin.y)/res)`, `index = row·width + col`; "±1 cell" = max over the 3×3 neighbourhood
-- [ ] Interface checks (once, at start): message type received, rate 5 Hz ±10% over 10 messages, `frame_id == odom`, `resolution == 0.05`, `width == height == 60`, all values in {−1} ∪ [0, 100]
-- [ ] Prints a results table (`# | check | expected | measured | PASS/FAIL`) and ends with `ALL TESTS PASSED` or `N TESTS FAILED`; also saves it to `results/results_<timestamp>.md`
-- [ ] Exit code 0 if all pass, 1 otherwise
+- [x] **Timing rule:** every wait, deadline and rate measurement uses `time.monotonic()` / `time.sleep()` and message
+      *arrival* times, never ROS time or `header.stamp` differences. Reason: on the dev WSL2 machine the wall clock (which ROS
+      time follows) runs slow and is stepped forward ~1.3–2.7 s every ~35 s (measured 2026-11-24/25: monotonic/Windows ratio
+      0.938 on kernel 5.15, 0.962 on 6.18; not fixed by restarting WSL or by `clocksource=hyperv_clocksource_tsc_page`).
+      The monotonic clock never jumps, and real stalls still show because it keeps counting through them. The checker also
+      watches `time.time() − time.monotonic()` and lists any jump > 0.5 s as a note (not a failure) in the results
+- [x] Subscribes to `/local_costmap/costmap`. After switching scenario, waits 2 s (≈10 updates) before checking
+- [x] World → cell: `col = floor((x − origin.x)/res)`, `row = floor((y − origin.y)/res)`, `index = row·width + col`; "±1 cell" = max over the 3×3 neighbourhood
+- [x] Interface checks (once, at start): message type received, rate 5 Hz ±10% over 10 messages (the first message after
+      subscribing is skipped: it can arrive late while the subscription connects), `frame_id == odom`, `resolution == 0.05`, `width == height == 60`, all values in {−1} ∪ [0, 100]
+- [x] Prints a results table (`# | check | expected | measured | PASS/FAIL`) and ends with `ALL TESTS PASSED` or `N TESTS FAILED`; also saves it to `results/results_<timestamp>.md`
+- [x] Exit code 0 if all pass, 1 otherwise
 
 ### 4.4 Interactive mode and threading
-- [ ] Parameter `interactive` (default `false`): after each scenario, print `"<scenario>: take RViz screenshot, then press Enter..."` and wait for Enter
-- [ ] Parameter `scenario` (default `all`): run a single named scenario
-- [ ] ROS spinning (scan publishing timer + costmap subscription) runs in a background thread (`MultiThreadedExecutor`), so scans keep publishing while the main thread waits on `input()`
+- [x] Parameter `interactive` (default `false`): after each scenario, print `"<scenario>: take RViz screenshot, then press Enter..."` and wait for Enter
+- [x] Parameter `scenario` (default `all`): run a single named scenario
+- [x] ROS spinning (scan publishing timer + costmap subscription) runs in a background thread (`MultiThreadedExecutor`), so scans keep publishing while the main thread waits on `input()`
 
 ### 4.5 `check_scan.py` (for the real LiDAR)
-- [ ] Reads one `/scan` message, ignores `inf`/NaN and ranges below `range_min`, prints `Nearest object: <d> m at <angle>°`, plus `frame_id`, `angle_min`, `angle_max`, `range_min`, `range_max`
-- [ ] Optional params `expected_distance` (default 1.00) and `tolerance` (default 0.02) → prints PASS/FAIL
+- [x] Reads one `/scan` message, ignores `inf`/NaN and ranges below `range_min`, prints `Nearest object: <d> m at <angle>°`, plus `frame_id`, `angle_min`, `angle_max`, `range_min`, `range_max`
+- [x] Optional params `expected_distance` (default 1.00) and `tolerance` (default 0.02) → prints PASS/FAIL
 
 **Done when:**
 - With `sim_testbench.launch.py` running, `ros2 run lidar_costmap test_script` runs all 6 scenarios and prints the full table (passing not yet required)
