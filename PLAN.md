@@ -187,9 +187,13 @@ Build and check each layer before the next.
 ---
 
 ## Phase 5 — Simulated verification and tuning
-- [ ] Run `test_script`; fix failures one at a time. Likely causes: clearing (`inf_is_valid`, `raytrace_max_range`), inflation width, topic/namespace, QoS (check `ros2 topic info -v`)
-- [ ] Record every parameter change and its reason in a "Tuning log" section at the bottom of this file
-- [ ] Re-run until all rows pass
+- [x] Run `test_script`; fix failures one at a time. Likely causes: clearing (`inf_is_valid`, `raytrace_max_range`), inflation width, topic/namespace, QoS (check `ros2 topic info -v`)
+- [x] Record every parameter change and its reason in a "Tuning log" section at the bottom of this file
+- [x] Re-run until all rows pass
+  - 2026-11-25: 3 consecutive runs, 22/22 PASS each, exit 0 (`results/results_20261125_195919.md`, `_195937.md`, `_195953.md`);
+    rate 5.00–5.05 Hz, removal cleared after 0.2 s. No parameter changes were needed in this phase.
+    QoS: `/scan` test_script RELIABLE/VOLATILE → costmap BEST_EFFORT/VOLATILE (compatible);
+    `/local_costmap/costmap` publisher RELIABLE + TRANSIENT_LOCAL (tell the decision block team)
 - [ ] [MANUAL] Run with `interactive:=true` and `use_rviz:=true`, take one RViz screenshot per scenario, screen-record one full run
 
 **Done when:** `test_script` exits 0 and prints `ALL TESTS PASSED`; the results file is in `results/`.
@@ -237,3 +241,4 @@ Claude Code may prepare a checklist; the student runs it.
 |---|---|---|---|
 | 2026-11-24 | `publish_frequency` | 5.0 → 10.0 | With publish = update = 5.0 the costmap published at only 2.7–3.0 Hz (gaps alternating 0.2/0.4 s), because the publish check runs once per update cycle and keeps just missing. update 10 / publish 5 → 3.88 Hz; update 5 / publish 10 → 5.000 Hz (gaps 0.199–0.201 s). Output rate in the contract stays 5 Hz; CLAUDE.md Rate row updated (approved by student). |
 | 2026-11-24 | `lifecycle_manager` `bond_timeout` (both launch files) | 4.0 (default) → 0.0 | The standalone `nav2_costmap_2d` node never creates a bond (`ros2 topic info /local_costmap/bond -v` shows only the manager), so the manager logged "unable to be reached ... by bond" and aborted bringup (10.0 s did not help). 0.0 disables the bond check; with it the manager logs "Managed nodes are active". |
+| 2026-11-25 | (none) | — | Phase 5: all 22 checks passed on the first run with the Phase 2/3 values (3 runs, all PASS); no tuning needed. `inflation_radius` 0.55 and `cost_scaling_factor` 3.0 kept |
