@@ -135,19 +135,107 @@ at exactly 0°: with 1080 beams the two nearest are at ±0.17°.) `check_scan` e
   Linux clock runs a few % slow and is stepped forward 1–3 s every ~35 s. The tests time everything
   with the monotonic clock, so these jumps are listed but never cause a failure (details: PLAN.md 4.3).
 
-## 6. Run with the real LiDAR
+## 6. Verification procedure
+Step-by-step checks of `data_in` (the real LiDAR) and `data_out` (the costmap), with one RViz
+screenshot per scenario.
+
+### 6.0 Requirements
+- A laptop with ROS 2 Jazzy, native Ubuntu 24.04 or WSL2, set up as in sections 1–4: this repo and
+  the `sllidar_ros2` driver both in `~/ros_ws/src/`, built with colcon.
+- **WSL2 only:** WSL cannot see USB devices by itself. Install `usbipd-win` once, from PowerShell:
+  ```
+  winget install usbipd
+  ```
+- Every terminal below starts with:
+  ```bash
+  source /opt/ros/jazzy/setup.bash && source ~/ros_ws/install/setup.bash
+  ```
+
+### 6.1 Expected results per scenario
+These are the scenarios `test_script` runs (section 5.2). Positions are in metres in the `laser`
+frame; on the bench this equals `odom`. Cost 100 = lethal, 99 = inscribed, 1–98 = inflated, 0 = free.
+
+| Scenario | Fake obstacles | Expected result in RViz |
+|---|---|---|
+| `empty` | none | no lethal cells; the whole area is free (cost 0) |
+| `single_obstacle` | one circle, front face at (1.00, 0) | lethal cells (100) at x = 1.00 m, cost fading out to `inflation_radius` (0.55 m) |
+| `two_close` | two circles 0.60 m apart, at y = ±0.30 | both lethal (100); their inflation zones merge into one high-cost region |
+| `wall` | wall at x = 1.00 m, y from −0.75 to 0.75 | a line of lethal cells (100), cost fading out to `inflation_radius` |
+| `four_directions` | four circles, front faces 1.00 m from the laser: ahead, left, behind, right (≈1.41 m between neighbours) | four lethal spots (100), one on each axis; their inflation zones do not overlap |
+| `removal` | the `single_obstacle` circle for 3 s, then nothing | the obstacle disappears from the map (all cells back to 0) within 3 s |
+
+### 6.2 Verify data_in (hardware)
+1. **Terminal A:** open a terminal and source ROS (6.0).
+2. Plug the LiDAR into a USB port on the laptop.
+3. **WSL2 only:** in an **administrator** PowerShell, run `usbipd list` and find the LiDAR's USB
+   adapter, probably listed as *Silicon Labs CP210x USB to UART Bridge*. Note its BUSID. Then run:
+   ```
+   usbipd bind --busid <BUSID>
+   usbipd attach --wsl --busid <BUSID>
+   ```
+   `bind` is needed only the first time. `attach` is needed again after every replug or WSL restart.
+4. In terminal A, run `ls /dev/ttyUSB*`. Expect `/dev/ttyUSB0`, which shows the USB serial link works.
+   If you get *permission denied* later, either:
+   - run `sudo chmod 666 /dev/ttyUSB0` (quick, but resets on every replug), or
+   - run `sudo usermod -aG dialout $USER` once, then log out and back in (permanent).
+5. In terminal A, run `ros2 launch sllidar_ros2 sllidar_a1_launch.py`. The motor should spin, and the
+   log should show the serial number, firmware version and health status with no errors. This
+   shows the 115200 baud link and the Slamtec packet decoding work. Leave it running.
+6. **Terminal B:** open a terminal and source ROS (6.0).
+7. In terminal B, run `ros2 topic info /scan`. Expect type `sensor_msgs/msg/LaserScan`, 1 publisher.
+8. In terminal B, run `ros2 topic echo /scan --once --no-arr`. Expect `frame_id: laser`, `angle_min`
+   ≈ −3.14 and `angle_max` ≈ 3.14. That's a full 360° sweep, which shows the scan start flag is
+   detected.
+9. Stop the driver in terminal A with Ctrl-C. The next step starts its own driver, and two drivers
+    can't share the serial port.
+10. In terminal A, run `ros2 launch sllidar_ros2 view_sllidar_a1_launch.py`. RViz opens and should
+    show red points where objects around the LiDAR are.
+11. Stop it with Ctrl-C in terminal A, close terminal B, and unplug the LiDAR. On WSL2 the device
+    detaches automatically when unplugged.
+
+### 6.3 Set up the simulation (software only)
+12. **Terminal A:** start the testbench and leave it running:
+    `ros2 launch lidar_costmap sim_testbench.launch.py`
+    Wait for `Managed nodes are active`.
+13. **Terminal B:** run `rviz2`. Set *Global Options → Fixed Frame* to `odom`. Then
+    **Add → By topic** → `/scan` (LaserScan) and `/local_costmap/costmap` (Map), and set the Map
+    display's *Color Scheme* to `costmap`.
+    (Alternatively, step 12 with `use_rviz:=true` opens RViz with fixed frame `odom` already set.)
+14. **Terminal C:** run the tests in interactive mode:
+    `ros2 run lidar_costmap test_script --ros-args -p interactive:=true`
+
+### 6.4 Verify data_out
+15. When `test_script` pauses at the first scenario, open **terminal D** and source ROS (6.0).
+16. In terminal D, run `ros2 topic list` and check that `/local_costmap/costmap` is listed.
+17. In terminal D, run `ros2 topic info /local_costmap/costmap`. Expect type
+    `nav_msgs/msg/OccupancyGrid`.
+18. In terminal D, run `ros2 topic hz /local_costmap/costmap`. The output rate should be about
+    5 Hz. This is set by `update_frequency: 5.0`; `publish_frequency` is 10.0 on purpose (see the
+    PLAN.md tuning log). Stop it with Ctrl-C. On WSL2 it may read around 4.5 Hz, because the
+    wall clock jumps; `test_script` measures the rate with the monotonic clock instead.
+
+### 6.5 Verify each scenario
+19. At each pause, check that RViz matches the expected result in table 6.1, and take a screenshot.
+20. Press Enter in terminal C to go on to the next scenario.
+21. At the end, check that every row of the results table in terminal C says `PASS` and that it
+    ends with `ALL TESTS PASSED`. The same table is saved to `results/results_<date>_<time>.md`.
+22. Ctrl-C in all terminals and close RViz. The red `process has died ... exit code -11` from the
+    costmap on Ctrl-C is a known harmless shutdown crash (see 5.6).
+
+## 7. Run with the real LiDAR
 With the LiDAR on USB:
 
 ```bash
 ros2 launch lidar_costmap hardware.launch.py serial_port:=/dev/ttyUSB0
-ros2 run lidar_costmap check_scan                          # nearest-object check
+ros2 run lidar_costmap check_scan                          # nearest object in ALL directions:
+                                                           # only meaningful in an uncluttered area
 ```
 
 `hardware.launch.py` also takes `laser_x`, `laser_y`, `laser_z`, `laser_yaw` (mounting pose,
 TBD until the LiDAR is mounted), `use_fake_odom` (default `true`) and `use_rviz`; list them with
 `ros2 launch lidar_costmap hardware.launch.py --show-args`.
 
-## 7. Useful checks
+## 8. Useful checks
 ```bash
 ros2 topic hz /local_costmap/costmap                     # ≈ 5 Hz
 ros2 topic echo /local_costmap/costmap --once --no-arr   # frame_id odom, 60 x 60, 0.05 m

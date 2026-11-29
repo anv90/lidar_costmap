@@ -206,7 +206,10 @@ Claude Code may prepare a checklist; the student runs it.
 - [ ] `ros2 launch sllidar_ros2 sllidar_a1_launch.py`: motor spins; log shows serial number, firmware, health OK, no errors
 - [ ] `ros2 topic info /scan` → LaserScan, 1 publisher; `ros2 topic echo /scan --once --no-arr` → `frame_id: laser`, angles ≈ ±3.14; record `range_min`/`range_max`
 - [ ] `ros2 topic hz /scan` between 5 and 10 Hz (measured 7.5 Hz on 2026-11-24)
-- [ ] Box 1.00 m in front (measured to the rotation axis): `ros2 run lidar_costmap check_scan` → 1.00 ± 0.02 m; record the angle (sets `laser_yaw`)
+- [ ] *(Optional, removed from the README procedure 2026-11-29)* Box 1.00 m in front (measured to the rotation axis): `ros2 run lidar_costmap check_scan` → 1.00 ± 0.02 m; record the angle (sets `laser_yaw`).
+      `check_scan` reports the nearest return in the whole 360° scan, so it fails in a cluttered room (other objects are closer
+      than the box). Until it gets an angle window, set `laser_yaw` visually instead: with `hardware.launch.py use_rviz:=true`,
+      put the box in front of the LiDAR and check it appears in front (+x) in RViz; if it appears behind, use `laser_yaw:=3.14159`
 - [ ] Check how the real driver reports "no return" (`inf` vs 0 vs `range_max`). If it differs from Phase 4.1, update the fake LiDAR and re-run Phase 5
 - [ ] `ros2 launch lidar_costmap hardware.launch.py use_rviz:=true`: the box appears in the costmap at ≈1.00 m
 
