@@ -245,4 +245,28 @@ ros2 run tf2_ros tf2_echo odom laser                     # [0.000, 0.000, 0.100]
 ros2 run tf2_tools view_frames                           # odom -> base_link -> laser
 ```
 
+## 9. File Structure
+```bash
+lidar_costmap/                       ← git repo, and also the ROS 2 package
+├── config/
+│   └── local_costmap_params.yaml    the costmap settings
+├── launch/
+│   ├── sim_testbench.launch.py      costmap without a LiDAR (for testing)
+│   └── hardware.launch.py           costmap with the real LiDAR driver
+├── lidar_costmap/                   Python code (same name as the package)
+│   ├── __init__.py
+│   ├── test_script.py               fake LiDAR + costmap checker
+│   └── check_scan.py                nearest-object check on /scan
+├── results/                         saved test results tables
+├── test/                            lint tests (colcon test)
+├── resource/lidar_costmap           empty marker file for ROS
+├── package.xml                      ROS package description + dependencies
+├── setup.py / setup.cfg             how the package is built and installed
+├── dependencies.repos               external repos to download (the driver)
+├── README.md                        setup and how to run
+├── CLAUDE.md                        project rules and interface contract
+├── PLAN.md                          phased task list, status, tuning log
+├── LICENSE                          Apache-2.0
+└── .gitignore                       ignores Python caches
+```
 Status: see `PLAN.md` for what is done (Phases 0b–5 complete; 6–8 need hardware).
